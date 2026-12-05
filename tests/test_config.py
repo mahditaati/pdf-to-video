@@ -1,5 +1,6 @@
 """Tests for configuration parsing, defaults, and validation."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,6 +73,24 @@ class TestConfig(unittest.TestCase):
             loaded = load_config(cfg_file, overrides=overrides)
             self.assertEqual(loaded.seconds_per_page, 0.5)
             self.assertEqual(loaded.crf, 18)
+
+    def test_load_config_without_file_uses_defaults(self):
+        """Without config.yaml, load_config gives the same values as AppConfig."""
+        old_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            os.chdir(tmp_dir)
+            try:
+                cfg = load_config()
+            finally:
+                os.chdir(old_cwd)
+        self.assertEqual(cfg, AppConfig())
+
+    def test_zero_fps_and_width_rejected(self):
+        """fps 0 and width 0 from the command line are errors."""
+        with self.assertRaises(ConfigError):
+            load_config(overrides={"fps": 0})
+        with self.assertRaises(ConfigError):
+            load_config(overrides={"render_width": 0})
 
     def test_invalid_seconds_per_page(self):
         """Negative or zero duration should raise ConfigError."""

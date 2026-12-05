@@ -68,7 +68,7 @@ def get_canvas_dimensions(doc: pymupdf.Document, target_width: int) -> Tuple[int
 def render_pdf_to_images(
     pdf_path: Path,
     output_dir: Path,
-    target_width: int = 1920,
+    target_width: int = 960,
     background_color: str = "#FFFFFF",
 ) -> Tuple[int, Tuple[int, int]]:
     """Render each PDF page to an individual PNG image file.
@@ -80,7 +80,7 @@ def render_pdf_to_images(
     Args:
         pdf_path: Path to the input PDF file.
         output_dir: Directory where rendered page images will be stored.
-        target_width: Horizontal width of rendered pages in pixels (default 1920).
+        target_width: Horizontal width of rendered pages in pixels (default 960).
         background_color: Canvas background color for padding (default "#FFFFFF").
 
     Returns:

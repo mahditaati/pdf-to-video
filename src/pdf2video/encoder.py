@@ -26,13 +26,13 @@ def encode_video(
     seconds_per_page: float,
     output_file: Path,
     fps: int = 2,
-    crf: int = 23,
-    preset: str = "slow",
+    crf: int = 28,
+    preset: str = "veryslow",
     audio_file: Optional[Path] = None,
     audio_volume: float = 0.15,
     audio_fade_out_seconds: float = 2.0,
-    audio_bitrate: str = "64k",
-    audio_channels: str = "stereo",
+    audio_bitrate: str = "32k",
+    audio_channels: str = "mono",
 ) -> Path:
     """Encode rendered page frames and background audio into an MP4 video.
 
@@ -46,12 +46,12 @@ def encode_video(
         seconds_per_page: Duration each page is displayed.
         output_file: Destination path for the completed MP4 video.
         fps: Output video frame rate (default 2).
-        crf: Constant Rate Factor (default 23).
-        preset: x264 preset (default 'slow').
+        crf: Constant Rate Factor (default 28).
+        preset: x264 preset (default 'veryslow').
         audio_file: Optional path to background music file.
         audio_volume: Music volume factor (default 0.15).
         audio_fade_out_seconds: Fade-out duration at video end (default 2.0).
-        audio_bitrate: AAC bitrate (default '64k').
+        audio_bitrate: AAC bitrate (default '32k').
         audio_channels: 'stereo' or 'mono'.
 
     Returns:

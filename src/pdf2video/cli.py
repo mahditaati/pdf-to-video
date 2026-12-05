@@ -112,7 +112,7 @@ def create_parser() -> argparse.ArgumentParser:
         dest="music_volume",
         type=float,
         default=None,
-        help="Background music volume factor (0.0 to 1.0, default: 0.15).",
+        help="Background music volume factor (0.0 to 1.0).",
     )
 
     parser.add_argument(
@@ -144,7 +144,7 @@ def create_parser() -> argparse.ArgumentParser:
         dest="fps",
         type=int,
         default=None,
-        help="Video frame rate in fps (default: 2).",
+        help="Video frame rate in fps.",
     )
 
     parser.add_argument(
@@ -152,7 +152,7 @@ def create_parser() -> argparse.ArgumentParser:
         dest="crf",
         type=int,
         default=None,
-        help="H.264 Constant Rate Factor (0-51, default: 23).",
+        help="H.264 Constant Rate Factor (0-51).",
     )
 
     parser.add_argument(

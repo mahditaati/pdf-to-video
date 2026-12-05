@@ -241,20 +241,23 @@ def load_config(
             return val
         return str(val).strip().lower() in ("true", "1", "yes", "on")
 
+    d = AppConfig()
     config = AppConfig(
-        input_folder=to_path(raw_data.get("input_folder", "input")) or Path("input"),
-        output_folder=to_path(raw_data.get("output_folder", "output")) or Path("output"),
-        seconds_per_page=to_float(raw_data.get("seconds_per_page"), "seconds_per_page", 1.0),
+        input_folder=to_path(raw_data.get("input_folder")) or d.input_folder,
+        output_folder=to_path(raw_data.get("output_folder")) or d.output_folder,
+        seconds_per_page=to_float(raw_data.get("seconds_per_page"), "seconds_per_page", d.seconds_per_page),
         music_file=to_path(raw_data.get("music_file")),
-        music_volume=to_float(raw_data.get("music_volume"), "music_volume", 0.15),
-        music_fade_out_seconds=to_float(raw_data.get("music_fade_out_seconds"), "music_fade_out_seconds", 2.0),
-        render_width=to_int(raw_data.get("render_width"), "render_width", 1920) or 1920,
-        background_color=str(raw_data.get("background_color", "#FFFFFF")),
-        fps=to_int(raw_data.get("fps"), "fps", 2) or 2,
-        crf=to_int(raw_data.get("crf"), "crf", 23) if raw_data.get("crf") is not None else 23,
-        preset=str(raw_data.get("preset", "slow")),
-        audio_bitrate=str(raw_data.get("audio_bitrate", "64k")),
-        audio_channels=str(raw_data.get("audio_channels", "stereo")),
+        music_volume=to_float(raw_data.get("music_volume"), "music_volume", d.music_volume),
+        music_fade_out_seconds=to_float(
+            raw_data.get("music_fade_out_seconds"), "music_fade_out_seconds", d.music_fade_out_seconds
+        ),
+        render_width=to_int(raw_data.get("render_width"), "render_width", d.render_width),
+        background_color=str(raw_data.get("background_color") or d.background_color),
+        fps=to_int(raw_data.get("fps"), "fps", d.fps),
+        crf=to_int(raw_data.get("crf"), "crf", d.crf),
+        preset=str(raw_data.get("preset") or d.preset),
+        audio_bitrate=str(raw_data.get("audio_bitrate") or d.audio_bitrate),
+        audio_channels=str(raw_data.get("audio_channels") or d.audio_channels),
         workers=to_int(raw_data.get("workers"), "workers", None),
         recursive=to_bool(raw_data.get("recursive"), False),
         overwrite=to_bool(raw_data.get("overwrite"), False),
