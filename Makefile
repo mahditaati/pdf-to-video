@@ -1,18 +1,15 @@
-# ==============================================================================
-# Makefile for pdf2video
-# ==============================================================================
-
-.PHONY: help run dry test overwrite compact
+.PHONY: help install run compact dry overwrite test
 
 help:
-	@echo "pdf2video - Quick Command Reference"
-	@echo "-----------------------------------"
-	@echo "  make run        : Convert all PDFs in input/ to output/"
-	@echo "  make compact    : Maximum compression mode (smallest file size)"
-	@echo "  make dry        : Preview files to be converted (dry-run)"
-	@echo "  make overwrite  : Convert all PDFs and overwrite existing videos"
-	@echo "  make test       : Run the 37 automated test suite"
-	@echo ""
+	@echo "make install    create .venv and install dependencies"
+	@echo "make run        convert all PDFs in input/ to output/"
+	@echo "make dry        show what would be converted"
+	@echo "make overwrite  convert again and replace existing videos"
+	@echo "make test       run the tests"
+
+install:
+	python3 -m venv .venv
+	.venv/bin/pip install -r requirements.txt
 
 run:
 	@./run.sh
