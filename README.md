@@ -14,7 +14,8 @@ is dark (`--bg-color "#222222"`), the default is white.
 
 ## Features
 
-- Renders every page with PyMuPDF and encodes H.264 + AAC with FFmpeg.
+- Renders every page with PyMuPDF and encodes the video with FFmpeg, as H.264
+  (plays everywhere) or AV1 (about half the size, sharper text).
 - Pages of different sizes are centred on one canvas with a padding colour.
 - Background music is looped or cut to the video length and faded out at the end.
 - Converts a single file or a whole folder (optionally with subfolders) in
@@ -54,6 +55,7 @@ Other examples:
 ./run.sh -r                        # include subfolders, keep the folder structure
 ./run.sh --volume 0.1 --fade-out 3 # quieter music, longer fade
 ./run.sh --crf 20 --width 1920     # sharper, larger files
+./run.sh --codec av1               # smaller files, needs a newer player
 ./run.sh dry                       # list what would be converted
 ./run.sh overwrite                 # convert again and replace old videos
 make test                          # run the tests
@@ -75,8 +77,9 @@ make test                          # run the tests
 | `render_width` | `-w`, `--width` | `960` | Video width in pixels |
 | `background_color` | `--bg-color` | `#FFFFFF` | Padding colour |
 | `fps` | `--fps` | `2` | Frame rate (raised automatically for very short pages) |
-| `crf` | `--crf` | `28` | H.264 quality, 0-51, lower is sharper and larger |
-| `preset` | `--preset` | `veryslow` | x264 speed preset |
+| `codec` | `--codec` | `h264` | `h264` or `av1` |
+| `crf` | `--crf` | `28` for h264, `34` for av1 | Quality, lower is sharper and larger (h264 0-51, av1 0-63) |
+| `preset` | `--preset` | `veryslow` | Encoder speed preset, slower gives smaller files |
 | `audio_bitrate` | `--bitrate` | `32k` | AAC bitrate |
 | `audio_channels` | `--channels` | `mono` | `mono` or `stereo` |
 | `workers` | `--workers` | half of the CPU cores | Parallel conversions |
@@ -90,6 +93,28 @@ Also: `--dry-run`, `--verbose`, `-c/--config` for another config file.
 The defaults aim for small files: a 3-page document with music is about 20 KB.
 For text-heavy pages with small fonts use `--crf 20 --width 1920`.
 
+## Choosing a codec
+
+Measured on a 10-page PDF of slides with small text, 960 px wide, video only.
+Quality is SSIM against the rendered pages, in dB (higher is closer to the original).
+
+| Codec | CRF | Size | Quality |
+|---|---|---|---|
+| H.264 (default) | 28 | 216 KB | 29.4 dB |
+| H.264 | 23 | 277 KB | 33.6 dB |
+| AV1 | 40 | 84 KB | 33.9 dB |
+| AV1 (default for av1) | 34 | 98 KB | 36.7 dB |
+
+- `h264` plays on every phone, computer and browser. Use it when you share
+  the file and don't know where it will be opened.
+- `av1` gives less than half the size with sharper text. It plays in current
+  Chrome, Firefox, Edge, Android, on YouTube and on newer Apple devices
+  (iPhone 15 Pro and later, Macs with M3 and later), but not on older iPhones
+  and Macs. Encoding is a few times slower.
+- AV1 needs an FFmpeg build with `libsvtav1` (the Homebrew and Ubuntu 24.04
+  packages have it). Without it the tool stops with a clear message.
+- Background music is AAC with both codecs, about 4 KB per second at 32k.
+
 ## How it works
 
 1. `config.py` reads `config.yaml`, applies the command-line flags and checks every value.
@@ -98,8 +123,8 @@ For text-heavy pages with small fonts use `--crf 20 --width 1920`.
 3. `renderer.py` renders each page to a PNG in a temporary folder and pads it
    to the canvas size (the widest page width, the tallest scaled height).
 4. `audio.py` finds the music file and builds the volume and fade filter.
-5. `encoder.py` runs FFmpeg on the PNG sequence and the looped music, then
-   moves the finished video into place.
+5. `encoder.py` runs FFmpeg (libx264 or libsvtav1) on the PNG sequence and the
+   looped music, then moves the finished video into place.
 
 ## Files
 
