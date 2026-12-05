@@ -248,13 +248,14 @@ def process_batch(
     results: list[TaskResult] = []
     pending_payloads: list[dict[str, Any]] = []
 
+    input_root = config.input_folder.resolve()
+
     for pdf_path in pdf_files:
-        # Determine output file path
         if config.output_folder.suffix.lower() == ".mp4" and len(pdf_files) == 1:
             out_path = config.output_folder
-        elif config.input_folder.is_dir() and config.recursive:
+        elif input_root.is_dir() and config.recursive:
             try:
-                rel_path = pdf_path.relative_to(config.input_folder)
+                rel_path = pdf_path.relative_to(input_root)
                 out_path = (config.output_folder / rel_path).with_suffix(".mp4")
             except ValueError:
                 out_path = config.output_folder / f"{pdf_path.stem}.mp4"
