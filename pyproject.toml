@@ -1,29 +1,27 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf2video"
 version = "1.0.0"
-description = "Clean, production-quality CLI tool that converts PDF files into high-quality, lightweight MP4 videos with background music."
+description = "Convert PDF files into small MP4 videos with background music."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
-    { name = "PDF to Video Contributors" }
+    { name = "Mohammadmahdi Taati" }
 ]
+license = "AGPL-3.0-or-later"
 keywords = ["pdf", "video", "converter", "ffmpeg", "mp4", "pymupdf", "slides"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
     "Topic :: Multimedia :: Video :: Conversion",
 ]
 dependencies = [

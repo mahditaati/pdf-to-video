@@ -54,6 +54,3 @@ music/*
 *.mov
 *.avi
 *.pdf
-
-# Local agent artifacts
-.agents/
