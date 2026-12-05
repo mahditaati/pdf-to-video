@@ -1,4 +1,4 @@
-.PHONY: help install run compact dry overwrite test
+.PHONY: help install run dry overwrite test
 
 help:
 	@echo "make install    create .venv and install dependencies"
@@ -13,9 +13,6 @@ install:
 
 run:
 	@./run.sh
-
-compact:
-	@./run.sh compact
 
 dry:
 	@./run.sh dry
