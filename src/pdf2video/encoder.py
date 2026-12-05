@@ -13,6 +13,18 @@ from .audio import build_audio_filter
 
 logger = logging.getLogger(__name__)
 
+SVT_PRESETS = {
+    "ultrafast": 12,
+    "superfast": 11,
+    "veryfast": 10,
+    "faster": 9,
+    "fast": 8,
+    "medium": 6,
+    "slow": 4,
+    "slower": 3,
+    "veryslow": 2,
+}
+
 
 class EncodeError(Exception):
     """Raised when FFmpeg encoding process fails."""
@@ -25,6 +37,7 @@ def encode_video(
     seconds_per_page: float,
     output_file: Path,
     fps: int = 2,
+    codec: str = "h264",
     crf: int = 28,
     preset: str = "veryslow",
     audio_file: Optional[Path] = None,
@@ -110,24 +123,41 @@ def encode_video(
         ])
 
     keyint = max(50, effective_fps * 10)
-    x264_opts = (
-        f"keyint={keyint}:min-keyint={effective_fps}:scenecut=0:"
-        "bframes=8:b-adapt=2:ref=4:aq-mode=2"
-    )
+    if codec == "av1":
+        video_args = [
+            "-c:v",
+            "libsvtav1",
+            "-crf",
+            str(crf),
+            "-preset",
+            str(SVT_PRESETS.get(preset, 4)),
+            "-g",
+            str(keyint),
+            "-svtav1-params",
+            "tune=0",
+        ]
+    else:
+        x264_opts = (
+            f"keyint={keyint}:min-keyint={effective_fps}:scenecut=0:"
+            "bframes=8:b-adapt=2:ref=4:aq-mode=2"
+        )
+        video_args = [
+            "-c:v",
+            "libx264",
+            "-crf",
+            str(crf),
+            "-preset",
+            str(preset),
+            "-tune",
+            "stillimage",
+            "-x264-params",
+            x264_opts,
+        ]
 
     cmd.extend([
-        "-c:v",
-        "libx264",
+        *video_args,
         "-pix_fmt",
         "yuv420p",
-        "-crf",
-        str(crf),
-        "-preset",
-        str(preset),
-        "-tune",
-        "stillimage",
-        "-x264-params",
-        x264_opts,
         "-r",
         str(effective_fps),
         "-t",

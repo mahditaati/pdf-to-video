@@ -27,3 +27,5 @@ jobs:
           ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=2" music/tone.wav
           ./run.sh
           test -s output/sample.mp4
+          ./run.sh --codec av1 -o output-av1
+          ffmpeg -i output-av1/sample.mp4 2>&1 | grep "Video: av1"

@@ -11,7 +11,7 @@ from pdf2video.batch import (
     process_batch,
 )
 from pdf2video.config import AppConfig
-from pdf2video.ffmpeg_check import FFmpegNotFoundError, find_ffmpeg
+from pdf2video.ffmpeg_check import FFmpegNotFoundError, find_ffmpeg, has_encoder
 
 
 def has_ffmpeg():
@@ -22,7 +22,12 @@ def has_ffmpeg():
         return False
 
 
+def has_av1():
+    return has_ffmpeg() and has_encoder(find_ffmpeg(), "libsvtav1")
+
+
 needs_ffmpeg = unittest.skipUnless(has_ffmpeg(), "FFmpeg not available")
+needs_av1 = unittest.skipUnless(has_av1(), "FFmpeg has no libsvtav1")
 
 
 class TestBatchAndEncoder(unittest.TestCase):
@@ -221,6 +226,40 @@ class TestBatchAndEncoder(unittest.TestCase):
             )
             self.assertTrue(out_vid.is_file())
             self.assertGreater(out_vid.stat().st_size, 0)
+
+    @needs_av1
+    def test_av1_codec(self):
+        """codec av1 writes an AV1 video stream."""
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            in_pdf = tmp / "slides.pdf"
+            out_mp4 = tmp / "slides.mp4"
+            doc = pymupdf.open()
+            for i in range(2):
+                page = doc.new_page(width=400, height=300)
+                page.insert_text(pymupdf.Point(40, 60), f"Page {i + 1}")
+            doc.save(str(in_pdf))
+            doc.close()
+
+            cfg = AppConfig(
+                input_folder=in_pdf,
+                output_folder=out_mp4,
+                codec="av1",
+                preset="fast",
+            )
+            exit_code, results = process_batch(cfg)
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(results[0].status, "succeeded")
+
+            probe = subprocess.run(
+                [str(find_ffmpeg()), "-i", str(out_mp4)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            self.assertIn("Video: av1", probe.stderr)
 
 
 if __name__ == "__main__":

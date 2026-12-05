@@ -24,7 +24,9 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg.render_width, 960)
         self.assertEqual(cfg.background_color, "#FFFFFF")
         self.assertEqual(cfg.fps, 2)
-        self.assertEqual(cfg.crf, 28)
+        self.assertEqual(cfg.codec, "h264")
+        self.assertIsNone(cfg.crf)
+        self.assertEqual(cfg.video_crf(), 28)
         self.assertEqual(cfg.preset, "veryslow")
         self.assertEqual(cfg.audio_bitrate, "32k")
         self.assertEqual(cfg.audio_channels, "mono")
@@ -115,6 +117,24 @@ class TestConfig(unittest.TestCase):
 
         with self.assertRaises(ConfigError):
             AppConfig(crf=52).validate()
+
+    def test_codec_default_crf_and_range(self):
+        """Each codec has its own default CRF and allowed range."""
+        self.assertEqual(AppConfig(codec="av1").video_crf(), 34)
+        self.assertEqual(AppConfig(codec="av1", crf=40).video_crf(), 40)
+        AppConfig(codec="av1", crf=63).validate()
+        with self.assertRaises(ConfigError):
+            AppConfig(codec="h264", crf=52).validate()
+        with self.assertRaises(ConfigError):
+            AppConfig(codec="av1", crf=64).validate()
+
+    def test_invalid_codec(self):
+        """Unknown codec should raise ConfigError."""
+        with self.assertRaises(ConfigError):
+            AppConfig(codec="vp9").validate()
+        cfg = AppConfig(codec="AV1")
+        cfg.validate()
+        self.assertEqual(cfg.codec, "av1")
 
     def test_invalid_preset(self):
         """Non-existent preset should raise ConfigError."""

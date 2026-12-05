@@ -14,7 +14,7 @@ from tqdm import tqdm
 from .audio import auto_detect_music_file, probe_media_duration
 from .config import AppConfig
 from .encoder import encode_video
-from .ffmpeg_check import find_ffmpeg
+from .ffmpeg_check import find_ffmpeg, has_encoder
 from .renderer import (
     CorruptedPDFError,
     EmptyPDFError,
@@ -74,6 +74,7 @@ def _worker_process_file(job_payload: dict[str, Any]) -> TaskResult:
     render_width = int(job_payload["render_width"])
     background_color = str(job_payload["background_color"])
     fps = int(job_payload["fps"])
+    codec = str(job_payload["codec"])
     crf = int(job_payload["crf"])
     preset = str(job_payload["preset"])
     audio_bitrate = str(job_payload["audio_bitrate"])
@@ -99,6 +100,7 @@ def _worker_process_file(job_payload: dict[str, Any]) -> TaskResult:
             seconds_per_page=seconds_per_page,
             output_file=output_path,
             fps=fps,
+            codec=codec,
             crf=crf,
             preset=preset,
             audio_file=music_file,
@@ -198,6 +200,9 @@ def process_batch(
         return 1, []
 
     ffmpeg_exe = find_ffmpeg(config.ffmpeg_path)
+    if config.codec == "av1" and not has_encoder(ffmpeg_exe, "libsvtav1"):
+        logger.error("This FFmpeg build has no AV1 encoder (libsvtav1). Use --codec h264 or install a full FFmpeg.")
+        return 1, []
 
     resolved_music = auto_detect_music_file(
         explicit_path=config.music_file,
@@ -266,7 +271,8 @@ def process_batch(
             "render_width": config.render_width,
             "background_color": config.background_color,
             "fps": config.fps,
-            "crf": config.crf,
+            "codec": config.codec,
+            "crf": config.video_crf(),
             "preset": config.preset,
             "audio_bitrate": config.audio_bitrate,
             "audio_channels": config.audio_channels,

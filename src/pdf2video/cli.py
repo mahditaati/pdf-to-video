@@ -145,11 +145,20 @@ def create_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--codec",
+        dest="codec",
+        type=str,
+        default=None,
+        choices=["h264", "av1"],
+        help="Video codec: h264 plays everywhere, av1 gives smaller and sharper files.",
+    )
+
+    parser.add_argument(
         "--crf",
         dest="crf",
         type=int,
         default=None,
-        help="H.264 Constant Rate Factor (0-51).",
+        help="Quality, lower is better (h264: 0-51, default 28; av1: 0-63, default 34).",
     )
 
     parser.add_argument(
@@ -158,7 +167,7 @@ def create_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         choices=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"],
-        help="H.264 compression speed preset.",
+        help="Encoder speed preset (slower gives smaller files).",
     )
 
     parser.add_argument(
@@ -215,7 +224,7 @@ def create_parser() -> argparse.ArgumentParser:
         dest="compact",
         action="store_true",
         default=False,
-        help="Apply maximum compression profile (960px width, CRF 28, veryslow preset, 32k mono audio).",
+        help="Apply maximum compression profile (960px width, veryslow preset, 32k mono audio).",
     )
 
     parser.add_argument(
@@ -261,6 +270,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         "render_width",
         "background_color",
         "fps",
+        "codec",
         "crf",
         "preset",
         "audio_bitrate",
@@ -275,7 +285,6 @@ def main(argv: Optional[list[str]] = None) -> int:
     if getattr(args, "compact", False):
         compact_profile: dict[str, Any] = {
             "render_width": 960,
-            "crf": 28,
             "preset": "veryslow",
             "audio_bitrate": "32k",
             "audio_channels": "mono",

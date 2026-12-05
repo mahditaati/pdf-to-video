@@ -17,6 +17,22 @@ class FFmpegNotFoundError(RuntimeError):
     """Raised when FFmpeg executable cannot be located or executed."""
 
 
+def has_encoder(ffmpeg_exe: Path, name: str) -> bool:
+    """Check whether this FFmpeg build has the given encoder."""
+    try:
+        result = subprocess.run(
+            [str(ffmpeg_exe), "-hide_banner", "-encoders"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except Exception:
+        return False
+    return f" {name} " in result.stdout
+
+
 def find_ffmpeg(custom_path: Optional[str | Path] = None) -> Path:
     """Locate the FFmpeg executable across custom path, PATH, and virtualenv."""
     candidates: list[Path] = []

@@ -24,6 +24,8 @@ VALID_PRESETS = {
     "veryslow",
 }
 
+CODECS = {"h264": (28, 51), "av1": (34, 63)}
+
 VALID_CHANNELS = {"mono": 1, "stereo": 2, "1": 1, "2": 2, 1: 1, 2: 2}
 
 
@@ -44,7 +46,8 @@ class AppConfig:
     render_width: int = 960
     background_color: str = "#FFFFFF"
     fps: int = 2
-    crf: int = 28
+    codec: str = "h264"
+    crf: Optional[int] = None
     preset: str = "veryslow"
     audio_bitrate: str = "32k"
     audio_channels: str = "mono"
@@ -53,6 +56,12 @@ class AppConfig:
     overwrite: bool = False
     log_file: Optional[Path] = None
     ffmpeg_path: Optional[Path] = None
+
+    def video_crf(self) -> int:
+        """CRF to use: the configured value or the codec's default."""
+        if self.crf is None:
+            return CODECS[self.codec][0]
+        return self.crf
 
     def validate(self, base_dir: Optional[Path] = None) -> None:
         """Validate all configuration attributes and raise descriptive errors."""
@@ -79,9 +88,17 @@ class AppConfig:
         if self.fps <= 0:
             raise ConfigError(f"Invalid 'fps' ({self.fps}). Must be greater than 0.")
 
-        if not (0 <= self.crf <= 51):
+        codec_lower = self.codec.lower().strip()
+        if codec_lower not in CODECS:
             raise ConfigError(
-                f"Invalid 'crf' ({self.crf}). Must be an integer between 0 (lossless) and 51 (worst)."
+                f"Invalid 'codec' '{self.codec}'. Must be one of: {', '.join(CODECS)}."
+            )
+        self.codec = codec_lower
+
+        max_crf = CODECS[self.codec][1]
+        if self.crf is not None and not (0 <= self.crf <= max_crf):
+            raise ConfigError(
+                f"Invalid 'crf' ({self.crf}). Must be an integer between 0 and {max_crf} for {self.codec}."
             )
 
         preset_lower = self.preset.lower().strip()
@@ -235,6 +252,7 @@ def load_config(
         render_width=to_int(raw_data.get("render_width"), "render_width", d.render_width),
         background_color=str(raw_data.get("background_color") or d.background_color),
         fps=to_int(raw_data.get("fps"), "fps", d.fps),
+        codec=str(raw_data.get("codec") or d.codec),
         crf=to_int(raw_data.get("crf"), "crf", d.crf),
         preset=str(raw_data.get("preset") or d.preset),
         audio_bitrate=str(raw_data.get("audio_bitrate") or d.audio_bitrate),
