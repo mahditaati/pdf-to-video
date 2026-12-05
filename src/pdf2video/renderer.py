@@ -13,34 +13,22 @@ logger = logging.getLogger(__name__)
 
 class RenderError(Exception):
     """Base exception for PDF rendering failures."""
-    pass
 
 
 class EmptyPDFError(RenderError):
     """Raised when PDF contains zero pages."""
-    pass
 
 
 class PasswordProtectedPDFError(RenderError):
     """Raised when PDF is encrypted and requires a password."""
-    pass
 
 
 class CorruptedPDFError(RenderError):
     """Raised when PDF file is damaged or cannot be parsed."""
-    pass
 
 
 def get_canvas_dimensions(doc: pymupdf.Document, target_width: int) -> Tuple[int, int]:
-    """Calculate consistent even canvas dimensions across all pages in a document.
-
-    Args:
-        doc: Open PyMuPDF document.
-        target_width: Desired target horizontal resolution.
-
-    Returns:
-        (canvas_width, canvas_height) as even integers.
-    """
+    """Calculate consistent even canvas dimensions across all pages in a document."""
     canvas_w = target_width if target_width % 2 == 0 else target_width + 1
     max_h = 0
 
@@ -71,26 +59,7 @@ def render_pdf_to_images(
     target_width: int = 960,
     background_color: str = "#FFFFFF",
 ) -> Tuple[int, Tuple[int, int]]:
-    """Render each PDF page to an individual PNG image file.
-
-    Pages are rendered one at a time and written directly to disk to minimize
-    memory consumption. Differing aspect ratios are letterboxed onto a consistent
-    canvas using background_color without stretching.
-
-    Args:
-        pdf_path: Path to the input PDF file.
-        output_dir: Directory where rendered page images will be stored.
-        target_width: Horizontal width of rendered pages in pixels (default 960).
-        background_color: Canvas background color for padding (default "#FFFFFF").
-
-    Returns:
-        Tuple of (page_count, (canvas_width, canvas_height)).
-
-    Raises:
-        CorruptedPDFError: If file is damaged or unreadable.
-        PasswordProtectedPDFError: If file is encrypted.
-        EmptyPDFError: If file contains no pages.
-    """
+    """Render each PDF page to an individual PNG image file."""
     pdf_path = Path(pdf_path).resolve()
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -104,9 +73,7 @@ def render_pdf_to_images(
         raise CorruptedPDFError(f"Failed to open PDF '{pdf_path.name}': {e}") from e
 
     try:
-        # Check encryption
         if doc.is_encrypted:
-            # Try authenticating with empty password in case of default permissions
             if not doc.authenticate(""):
                 raise PasswordProtectedPDFError(
                     f"PDF '{pdf_path.name}' is password-protected and cannot be opened."
@@ -116,10 +83,8 @@ def render_pdf_to_images(
         if num_pages == 0:
             raise EmptyPDFError(f"PDF '{pdf_path.name}' contains 0 pages.")
 
-        # Determine canvas dimensions across all pages
         canvas_w, canvas_h = get_canvas_dimensions(doc, target_width)
 
-        # Parse background color
         try:
             bg_rgb = ImageColor.getrgb(background_color)
         except Exception:
@@ -133,21 +98,18 @@ def render_pdf_to_images(
             canvas_h,
         )
 
-        # Render each page one-by-one to avoid high memory spikes
         for page_idx in range(num_pages):
             page = doc[page_idx]
             rect = page.rect
             scale = canvas_w / rect.width
             matrix = pymupdf.Matrix(scale, scale)
 
-            # PyMuPDF renders with built-in text and graphics anti-aliasing
             pix = page.get_pixmap(matrix=matrix, alpha=False, annots=True)
             frame_path = output_dir / f"page_{page_idx:05d}.png"
 
             if pix.width == canvas_w and pix.height == canvas_h:
                 pix.save(str(frame_path))
             else:
-                # Pad/letterbox page onto the uniform canvas
                 canvas = Image.new("RGB", (canvas_w, canvas_h), bg_rgb)
                 page_img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
                 offset_x = max(0, (canvas_w - pix.width) // 2)

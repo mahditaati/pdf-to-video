@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import logging
-import os
 from pathlib import Path
+import re
 from typing import Any, Optional
 import yaml
 from PIL import ImageColor
@@ -29,7 +29,6 @@ VALID_CHANNELS = {"mono": 1, "stereo": 2, "1": 1, "2": 2, 1: 1, 2: 2}
 
 class ConfigError(ValueError):
     """Raised when configuration values are invalid or missing required files."""
-    pass
 
 
 @dataclass
@@ -56,11 +55,7 @@ class AppConfig:
     ffmpeg_path: Optional[Path] = None
 
     def validate(self, base_dir: Optional[Path] = None) -> None:
-        """Validate all configuration attributes and raise descriptive errors.
-
-        Args:
-            base_dir: Directory against which relative paths are resolved.
-        """
+        """Validate all configuration attributes and raise descriptive errors."""
         if self.seconds_per_page <= 0:
             raise ConfigError(
                 f"Invalid 'seconds_per_page' ({self.seconds_per_page}). Must be greater than 0."
@@ -106,15 +101,12 @@ class AppConfig:
                 f"Invalid 'workers' ({self.workers}). Must be at least 1 or null for auto."
             )
 
-        # Validate audio bitrate
-        import re
         if not re.match(r"^\d+[kKmM]?$", str(self.audio_bitrate).strip()):
             raise ConfigError(
                 f"Invalid 'audio_bitrate' '{self.audio_bitrate}'. "
                 f"Expected format like '64k', '128k', or '64000'."
             )
 
-        # Validate background color
         try:
             ImageColor.getrgb(self.background_color)
         except ValueError as err:
@@ -123,7 +115,6 @@ class AppConfig:
                 f"Must be a recognizable color name or hex code (e.g. '#FFFFFF')."
             ) from err
 
-        # Validate explicit input PDF file if specified
         if self.input_folder.suffix.lower() == ".pdf":
             resolved_input = self.input_folder
             if not resolved_input.is_absolute() and base_dir is not None:
@@ -142,7 +133,6 @@ class AppConfig:
                 )
             self.input_folder = resolved_input
 
-        # Validate music file if explicitly set
         if self.music_file is not None:
             resolved_music = self.music_file
             if not resolved_music.is_absolute() and base_dir is not None:
@@ -166,15 +156,7 @@ def load_config(
     config_path: Optional[str | Path] = None,
     overrides: Optional[dict[str, Any]] = None,
 ) -> AppConfig:
-    """Load configuration from YAML file and apply CLI overrides.
-
-    Args:
-        config_path: Path to YAML config file. If None, checks 'config.yaml' at CWD.
-        overrides: Optional dictionary of CLI argument overrides.
-
-    Returns:
-        Validated AppConfig instance.
-    """
+    """Load configuration from YAML file and apply CLI overrides."""
     raw_data: dict[str, Any] = {}
     config_file: Optional[Path] = None
 
@@ -201,7 +183,6 @@ def load_config(
         except yaml.YAMLError as e:
             raise ConfigError(f"Error parsing YAML config file '{config_file}': {e}") from e
 
-    # Apply overrides from CLI
     if overrides:
         for k, v in overrides.items():
             if v is not None:

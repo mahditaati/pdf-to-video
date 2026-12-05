@@ -15,38 +15,23 @@ logger = logging.getLogger(__name__)
 
 class FFmpegNotFoundError(RuntimeError):
     """Raised when FFmpeg executable cannot be located or executed."""
-    pass
 
 
 def find_ffmpeg(custom_path: Optional[str | Path] = None) -> Path:
-    """Locate the FFmpeg executable across custom path, PATH, and virtualenv.
-
-    Args:
-        custom_path: Optional user-specified path to the ffmpeg executable.
-
-    Returns:
-        Path object pointing to the verified ffmpeg binary.
-
-    Raises:
-        FFmpegNotFoundError: If FFmpeg cannot be found or is not executable.
-    """
+    """Locate the FFmpeg executable across custom path, PATH, and virtualenv."""
     candidates: list[Path] = []
 
-    # 1. Custom user-specified path
     if custom_path:
         candidates.append(Path(custom_path).expanduser().resolve())
 
-    # 2. PATH resolution
     path_bin = shutil.which("ffmpeg")
     if path_bin:
         candidates.append(Path(path_bin).resolve())
 
-    # 3. Virtual environment directory (sys.prefix)
     venv_bin_dir = Path(sys.prefix) / ("Scripts" if os.name == "nt" else "bin")
     venv_ffmpeg = venv_bin_dir / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
     candidates.append(venv_ffmpeg)
 
-    # 4. imageio_ffmpeg bundled binary if installed
     try:
         import imageio_ffmpeg  # type: ignore
 
@@ -56,7 +41,6 @@ def find_ffmpeg(custom_path: Optional[str | Path] = None) -> Path:
     except Exception:
         pass
 
-    # 5. Standard operating system directories
     standard_paths = [
         Path("/opt/homebrew/bin/ffmpeg"),
         Path("/usr/local/bin/ffmpeg"),
@@ -66,7 +50,6 @@ def find_ffmpeg(custom_path: Optional[str | Path] = None) -> Path:
     ]
     candidates.extend(standard_paths)
 
-    # Check each candidate
     for candidate in candidates:
         if candidate.is_file() and os.access(str(candidate), os.X_OK):
             try:
@@ -83,7 +66,6 @@ def find_ffmpeg(custom_path: Optional[str | Path] = None) -> Path:
             except Exception as e:
                 logger.debug("Failed checking candidate %s: %s", candidate, e)
 
-    # If none succeeded, formulate a friendly error message
     error_msg = (
         "FFmpeg is not installed or could not be found on your system!\n\n"
         "pdf2video requires FFmpeg to encode videos and mix audio tracks.\n"

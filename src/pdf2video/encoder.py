@@ -9,14 +9,13 @@ import subprocess
 from typing import Optional
 import uuid
 
-from .audio import build_audio_filter, calculate_fade_out
+from .audio import build_audio_filter
 
 logger = logging.getLogger(__name__)
 
 
 class EncodeError(Exception):
     """Raised when FFmpeg encoding process fails."""
-    pass
 
 
 def encode_video(
@@ -34,36 +33,10 @@ def encode_video(
     audio_bitrate: str = "32k",
     audio_channels: str = "mono",
 ) -> Path:
-    """Encode rendered page frames and background audio into an MP4 video.
-
-    Writes to a temporary file first and atomically renames to the final output
-    file on success, ensuring interrupted runs never leave partial videos.
-
-    Args:
-        ffmpeg_exe: Verified path to the FFmpeg binary.
-        frames_dir: Directory containing page_00000.png, page_00001.png, etc.
-        num_pages: Total count of pages in the document.
-        seconds_per_page: Duration each page is displayed.
-        output_file: Destination path for the completed MP4 video.
-        fps: Output video frame rate (default 2).
-        crf: Constant Rate Factor (default 28).
-        preset: x264 preset (default 'veryslow').
-        audio_file: Optional path to background music file.
-        audio_volume: Music volume factor (default 0.15).
-        audio_fade_out_seconds: Fade-out duration at video end (default 2.0).
-        audio_bitrate: AAC bitrate (default '32k').
-        audio_channels: 'stereo' or 'mono'.
-
-    Returns:
-        Path to the completed output video.
-
-    Raises:
-        EncodeError: If FFmpeg fails to encode or produce the video.
-    """
+    """Encode rendered page frames and background audio into an MP4 video."""
     output_file = Path(output_file).resolve()
     output_file.parent.mkdir(parents=True, exist_ok=True)
 
-    # Atomic write target
     random_token = uuid.uuid4().hex[:8]
     temp_output = output_file.with_name(
         f".tmp.{os.getpid()}.{random_token}.{output_file.name}"
@@ -72,7 +45,6 @@ def encode_video(
     total_duration = float(num_pages) * float(seconds_per_page)
     channels_count = 1 if str(audio_channels).lower() in ("mono", "1") else 2
 
-    # If seconds_per_page is faster than 1/fps, adjust effective fps so no page frames are dropped
     min_required_fps = int(1.0 / float(seconds_per_page)) + (1 if (1.0 / float(seconds_per_page)) % 1 > 1e-6 else 0)
     effective_fps = max(fps, min_required_fps)
     if effective_fps != fps:
@@ -83,7 +55,6 @@ def encode_video(
             seconds_per_page,
         )
 
-    # Verify input frames template
     frame_pattern = str(frames_dir / "page_%05d.png")
 
     cmd: list[str] = [
@@ -120,7 +91,6 @@ def encode_video(
             "-ac",
             str(channels_count),
         ]
-        # Optimize sample rate for mono or low bitrate to cut audio payload
         if channels_count == 1:
             audio_args.extend(["-ar", "32000"])
 
@@ -139,8 +109,6 @@ def encode_video(
             "0:v",
         ])
 
-    # High-efficiency x264 parameters for static slide / document content
-    # Long GOP prevents wasteful I-frame bursts on static frames
     keyint = max(50, effective_fps * 10)
     x264_opts = (
         f"keyint={keyint}:min-keyint={effective_fps}:scenecut=0:"
@@ -189,7 +157,6 @@ def encode_video(
         if not temp_output.is_file() or temp_output.stat().st_size == 0:
             raise EncodeError("FFmpeg produced an empty or missing output file.")
 
-        # Atomic replacement of destination file
         temp_output.replace(output_file)
         logger.info("Successfully encoded video: %s", output_file)
         return output_file

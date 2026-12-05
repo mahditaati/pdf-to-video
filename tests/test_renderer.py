@@ -10,7 +10,6 @@ from pdf2video.renderer import (
     CorruptedPDFError,
     EmptyPDFError,
     PasswordProtectedPDFError,
-    get_canvas_dimensions,
     render_pdf_to_images,
 )
 
@@ -51,9 +50,7 @@ class TestRenderer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             pdf_path = Path(tmp_dir) / "mixed_test.pdf"
             doc = pymupdf.open()
-            # Page 1: Portrait (500x1000) -> at width 1920, height is 3840
             doc.new_page(width=500, height=1000)
-            # Page 2: Landscape (1000x500) -> at width 1920, height is 960
             doc.new_page(width=1000, height=500)
             doc.save(str(pdf_path))
             doc.close()
@@ -108,7 +105,6 @@ class TestRenderer(unittest.TestCase):
             doc = pymupdf.open()
             page = doc.new_page(width=400, height=400)
             page.insert_text(pymupdf.Point(50, 50), "Secret Content")
-            # Encrypt with owner and user passwords
             perm = int(
                 pymupdf.PDF_PERM_ACCESSIBILITY
                 | pymupdf.PDF_PERM_PRINT
@@ -148,9 +144,7 @@ class TestRenderer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             pdf_path = Path(tmp_dir) / "fractional.pdf"
             doc = pymupdf.open()
-            # Standard ISO A4 dimensions in points
             p = doc.new_page(width=595.2755737304688, height=841.8897705078125)
-            # Add an annotation
             annot = p.add_highlight_annot(pymupdf.Rect(50, 50, 200, 70))
             annot.update()
             p.insert_text(pymupdf.Point(50, 65), "Annotated Fractional Page", fontsize=12)

@@ -44,16 +44,13 @@ class TestBatchAndEncoder(unittest.TestCase):
             p3.write_bytes(b"%PDF-1.4 test")
             txt.write_text("not a pdf", encoding="utf-8")
 
-            # Single file
             found_single = discover_pdf_files(p1)
             self.assertEqual(len(found_single), 1)
             self.assertEqual(found_single[0].resolve(), p1.resolve())
 
-            # Non-recursive directory
             found_non_rec = discover_pdf_files(base, recursive=False)
             self.assertEqual(len(found_non_rec), 2)
 
-            # Recursive directory
             found_rec = discover_pdf_files(base, recursive=True)
             self.assertEqual(len(found_rec), 3)
 
@@ -126,7 +123,6 @@ class TestBatchAndEncoder(unittest.TestCase):
             out_dir = tmp / "output"
             in_dir.mkdir()
 
-            # 1. Valid PDF
             valid_pdf = in_dir / "valid.pdf"
             doc = pymupdf.open()
             page = doc.new_page(width=500, height=500)
@@ -134,7 +130,6 @@ class TestBatchAndEncoder(unittest.TestCase):
             doc.save(str(valid_pdf))
             doc.close()
 
-            # 2. Corrupted file with .pdf extension
             broken_pdf = in_dir / "corrupted.pdf"
             broken_pdf.write_bytes(b"CORRUPTED TRASH DATA NOT A PDF")
 
@@ -147,17 +142,14 @@ class TestBatchAndEncoder(unittest.TestCase):
 
             exit_code, results = process_batch(cfg)
 
-            # Valid should succeed
             valid_res = next(r for r in results if r.input_path.name == "valid.pdf")
             self.assertEqual(valid_res.status, "succeeded")
             self.assertTrue((out_dir / "valid.mp4").is_file())
 
-            # Broken should fail with clear reason
             broken_res = next(r for r in results if r.input_path.name == "corrupted.pdf")
             self.assertEqual(broken_res.status, "failed")
             self.assertIn("Failed to open PDF", broken_res.reason)
 
-            # Overall exit code is 1 because one file failed
             self.assertEqual(exit_code, 1)
 
 

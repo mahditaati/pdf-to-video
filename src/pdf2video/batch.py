@@ -39,15 +39,7 @@ class TaskResult:
 
 
 def discover_pdf_files(target: Path, recursive: bool = False) -> list[Path]:
-    """Discover PDF files from a file or directory path.
-
-    Args:
-        target: Target file or directory.
-        recursive: Whether to search subdirectories recursively.
-
-    Returns:
-        List of resolved PDF Path objects.
-    """
+    """Discover PDF files from a file or directory path."""
     target = target.resolve()
     if target.is_file():
         if target.suffix.lower() == ".pdf":
@@ -72,11 +64,7 @@ def discover_pdf_files(target: Path, recursive: bool = False) -> list[Path]:
 
 
 def _worker_process_file(job_payload: dict[str, Any]) -> TaskResult:
-    """Isolated worker function executed in child processes.
-
-    Ensures each task uses its own independent temporary directory that is
-    guaranteed to be removed upon completion or failure.
-    """
+    """Isolated worker function executed in child processes."""
     pdf_path = Path(job_payload["pdf_path"])
     output_path = Path(job_payload["output_path"])
     ffmpeg_exe = Path(job_payload["ffmpeg_exe"])
@@ -93,7 +81,6 @@ def _worker_process_file(job_payload: dict[str, Any]) -> TaskResult:
     music_volume = float(job_payload["music_volume"])
     music_fade_out_seconds = float(job_payload["music_fade_out_seconds"])
 
-    # Dedicated temporary directory for this specific PDF's frames
     temp_dir = tempfile.TemporaryDirectory(prefix="pdf2vid_frames_")
     try:
         frames_dir = Path(temp_dir.name)
@@ -205,15 +192,7 @@ def process_batch(
     config: AppConfig,
     dry_run: bool = False,
 ) -> tuple[int, list[TaskResult]]:
-    """Execute batch conversion of PDFs according to configuration.
-
-    Args:
-        config: Validated AppConfig settings.
-        dry_run: If True, only lists actions without rendering or encoding.
-
-    Returns:
-        Tuple of (exit_code, list_of_TaskResults).
-    """
+    """Execute batch conversion of PDFs according to configuration."""
     if not config.input_folder.exists():
         logger.error("Input not found: %s", config.input_folder)
         return 1, []
@@ -234,7 +213,6 @@ def process_batch(
     else:
         logger.info("No background music file detected; videos will have no audio track.")
 
-    # Discover PDFs
     pdf_files = discover_pdf_files(config.input_folder, recursive=config.recursive)
     if not pdf_files:
         logger.warning("No PDF files found at: %s", config.input_folder)
@@ -257,7 +235,6 @@ def process_batch(
         else:
             out_path = config.output_folder / f"{pdf_path.stem}.mp4"
 
-        # Check skip condition
         if out_path.exists() and not config.overwrite:
             results.append(
                 TaskResult(
@@ -309,17 +286,14 @@ def process_batch(
         print("-----------------------\n")
         return 0, results
 
-    # Execute conversion tasks
     num_workers = determine_worker_count(config.workers)
     total_tasks = len(pdf_files)
 
     with tqdm(total=total_tasks, desc="Converting PDFs", unit="video") as pbar:
-        # Update progress bar for already skipped files
         pbar.update(len(results))
 
         if pending_payloads:
             if num_workers == 1 or len(pending_payloads) == 1:
-                # Run sequentially without multiprocessing overhead
                 for payload in pending_payloads:
                     res = _worker_process_file(payload)
                     results.append(res)

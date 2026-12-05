@@ -17,15 +17,7 @@ def auto_detect_music_file(
     explicit_path: Optional[Path] = None,
     search_dirs: Optional[list[Path]] = None,
 ) -> Optional[Path]:
-    """Find a background music file: the explicit path first, then music/.
-
-    Args:
-        explicit_path: User-configured path to check first.
-        search_dirs: List of directory paths to scan if explicit path is not set.
-
-    Returns:
-        Path to the resolved audio file, or None if none found.
-    """
+    """Find a background music file: the explicit path first, then music/."""
     if explicit_path is not None:
         p = explicit_path.expanduser().resolve()
         if p.is_file():
@@ -53,15 +45,7 @@ def auto_detect_music_file(
 
 
 def probe_media_duration(ffmpeg_exe: Path, media_path: Path) -> Optional[float]:
-    """Inspect media file with FFmpeg and return its duration in seconds.
-
-    Args:
-        ffmpeg_exe: Path to FFmpeg executable.
-        media_path: Path to audio or video file.
-
-    Returns:
-        Duration in seconds as a float, or None if it cannot be determined.
-    """
+    """Inspect media file with FFmpeg and return its duration in seconds."""
     cmd = [str(ffmpeg_exe), "-i", str(media_path)]
     try:
         proc = subprocess.run(
@@ -76,7 +60,6 @@ def probe_media_duration(ffmpeg_exe: Path, media_path: Path) -> Optional[float]:
         logger.warning("Error running ffmpeg probe on %s: %s", media_path, e)
         return None
 
-    # ffmpeg writes file inspection to stderr
     output = proc.stderr
     match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", output)
     if match:
@@ -91,15 +74,7 @@ def calculate_fade_out(
     total_duration: float,
     requested_fade_seconds: float = 2.0,
 ) -> tuple[float, float]:
-    """Calculate exact fade-out start and duration.
-
-    Args:
-        total_duration: Total video length in seconds.
-        requested_fade_seconds: Desired fade-out duration.
-
-    Returns:
-        (fade_start, fade_duration) in seconds.
-    """
+    """Calculate exact fade-out start and duration."""
     total_duration = max(0.0, float(total_duration))
     requested_fade_seconds = max(0.0, float(requested_fade_seconds))
     fade_duration = min(requested_fade_seconds, total_duration)
@@ -114,18 +89,7 @@ def build_audio_filter(
     input_label: str = "",
     output_label: str = "",
 ) -> str:
-    """Build FFmpeg audio filter string for volume scaling and ending fade-out.
-
-    Args:
-        volume: Volume scaling factor (e.g. 0.15).
-        total_duration: Total video duration in seconds.
-        fade_out_seconds: Fade duration in seconds.
-        input_label: Optional input stream pad label (e.g. "1:a").
-        output_label: Optional output stream pad label (e.g. "a").
-
-    Returns:
-        FFmpeg audio filter string.
-    """
+    """Build FFmpeg audio filter string for volume scaling and ending fade-out."""
     fade_start, fade_dur = calculate_fade_out(total_duration, fade_out_seconds)
     vol_clamped = max(0.0, float(volume))
     filters = [f"volume={vol_clamped:.3f}"]

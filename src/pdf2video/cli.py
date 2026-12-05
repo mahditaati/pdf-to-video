@@ -6,12 +6,12 @@ import argparse
 import logging
 from pathlib import Path
 import sys
-from typing import Optional
+from typing import Any, Optional
 
 from . import __version__
 from .batch import process_batch
 from .config import ConfigError, load_config
-from .ffmpeg_check import FFmpegNotFoundError, find_ffmpeg
+from .ffmpeg_check import FFmpegNotFoundError
 
 logger = logging.getLogger("pdf2video")
 
@@ -27,16 +27,13 @@ def setup_logging(verbose: bool = False, log_file: Optional[Path] = None) -> Non
     root_logger = logging.getLogger()
     root_logger.setLevel(level)
 
-    # Clear existing handlers to prevent duplicates
     root_logger.handlers.clear()
 
-    # Console handler
     console_handler = logging.StreamHandler(sys.stderr)
     console_handler.setLevel(level)
     console_handler.setFormatter(formatter)
     root_logger.addHandler(console_handler)
 
-    # Optional file handler
     if log_file:
         try:
             log_path = Path(log_file).resolve()
@@ -253,8 +250,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = create_parser()
     args = parser.parse_args(argv)
 
-    # Build overrides dict with only explicitly provided CLI flags
-    overrides: dict[str, any] = {}
+    overrides: dict[str, Any] = {}
     cli_fields = [
         "input_folder",
         "output_folder",
@@ -276,9 +272,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         "ffmpeg_path",
     ]
 
-    # If compact mode profile requested, set optimal compression defaults
     if getattr(args, "compact", False):
-        compact_profile: dict[str, any] = {
+        compact_profile: dict[str, Any] = {
             "render_width": 960,
             "crf": 28,
             "preset": "veryslow",
@@ -300,17 +295,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         sys.stderr.write(f"\nConfiguration Error: {err}\n\n")
         return 1
 
-    # Initialize logging
     setup_logging(verbose=args.verbose, log_file=config.log_file)
 
-    # Check at startup that FFmpeg is installed
-    try:
-        find_ffmpeg(config.ffmpeg_path)
-    except FFmpegNotFoundError as err:
-        sys.stderr.write(f"\n{err}\n\n")
-        return 1
-
-    # Execute batch
     try:
         exit_code, _ = process_batch(config=config, dry_run=args.dry_run)
         return exit_code
