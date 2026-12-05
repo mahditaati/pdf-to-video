@@ -21,7 +21,7 @@ seconds_per_page: 1.0
 
 # Path to the background audio/music file (MP3, WAV, AAC, M4A, FLAC, OGG).
 # If set to null or empty, pdf2video will auto-detect any music file placed in
-# the music/ folder or the project root directory.
+# the music/ folder.
 # Default: null (auto-detect)
 music_file: null
 

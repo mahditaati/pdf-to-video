@@ -119,8 +119,8 @@ class TestBatchAndEncoder(unittest.TestCase):
             self.assertEqual(exit_code, 1)
 
 
-    def test_default_folders_auto_creation(self):
-        """Default input and music directories should be created automatically if missing."""
+    def test_missing_input_folder(self):
+        """A missing input folder is an error and no folders are created."""
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp = Path(tmp_dir)
             in_dir = tmp / "missing_input"
@@ -130,8 +130,10 @@ class TestBatchAndEncoder(unittest.TestCase):
                 output_folder=out_dir,
             )
             exit_code, results = process_batch(cfg, dry_run=True)
-            self.assertEqual(exit_code, 0)
-            self.assertTrue(out_dir.is_dir())
+            self.assertEqual(exit_code, 1)
+            self.assertEqual(results, [])
+            self.assertFalse(in_dir.exists())
+            self.assertFalse(out_dir.exists())
 
     def test_single_pdf_direct_mp4_output(self):
         """Single PDF conversion should accept a direct output filename ending in .mp4."""

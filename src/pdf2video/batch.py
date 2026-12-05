@@ -217,17 +217,13 @@ def process_batch(
     # Verify FFmpeg before starting
     ffmpeg_exe = find_ffmpeg(config.ffmpeg_path)
 
-    # Ensure default folders exist
-    if not config.input_folder.is_file() and config.input_folder.suffix.lower() != ".pdf":
-        config.input_folder.mkdir(parents=True, exist_ok=True)
-    if config.output_folder.suffix.lower() != ".mp4":
-        config.output_folder.mkdir(parents=True, exist_ok=True)
-    Path("music").mkdir(parents=True, exist_ok=True)
+    if not config.input_folder.exists():
+        logger.error("Input not found: %s", config.input_folder)
+        return 1, []
 
-    # Resolve music file
     resolved_music = auto_detect_music_file(
         explicit_path=config.music_file,
-        search_dirs=[Path("music"), Path(".")],
+        search_dirs=[Path("music")],
     )
 
     if resolved_music:
@@ -306,7 +302,10 @@ def process_batch(
     if dry_run:
         print("\n--- DRY RUN PREVIEW ---")
         for r in results:
-            print(f"Would convert: {r.input_path} -> {r.output_path}")
+            if r.reason == "Output file already exists":
+                print(f"Skip (exists): {r.input_path} -> {r.output_path}")
+            else:
+                print(f"Would convert: {r.input_path} -> {r.output_path}")
         print(f"Total PDFs found: {len(pdf_files)}")
         print("-----------------------\n")
         return 0, results

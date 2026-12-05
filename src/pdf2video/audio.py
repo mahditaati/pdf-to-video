@@ -17,7 +17,7 @@ def auto_detect_music_file(
     explicit_path: Optional[Path] = None,
     search_dirs: Optional[list[Path]] = None,
 ) -> Optional[Path]:
-    """Find a background music file, checking explicit path, music/, or project root.
+    """Find a background music file: the explicit path first, then music/.
 
     Args:
         explicit_path: User-configured path to check first.
@@ -32,7 +32,7 @@ def auto_detect_music_file(
             return p
 
     if search_dirs is None:
-        search_dirs = [Path("music"), Path(".")]
+        search_dirs = [Path("music")]
 
     for directory in search_dirs:
         dir_path = directory.resolve()
