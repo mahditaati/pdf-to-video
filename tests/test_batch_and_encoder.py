@@ -11,6 +11,18 @@ from pdf2video.batch import (
     process_batch,
 )
 from pdf2video.config import AppConfig
+from pdf2video.ffmpeg_check import FFmpegNotFoundError, find_ffmpeg
+
+
+def has_ffmpeg():
+    try:
+        find_ffmpeg()
+        return True
+    except FFmpegNotFoundError:
+        return False
+
+
+needs_ffmpeg = unittest.skipUnless(has_ffmpeg(), "FFmpeg not available")
 
 
 class TestBatchAndEncoder(unittest.TestCase):
@@ -51,6 +63,7 @@ class TestBatchAndEncoder(unittest.TestCase):
         auto_count = determine_worker_count(None)
         self.assertGreaterEqual(auto_count, 1)
 
+    @needs_ffmpeg
     def test_dry_run_does_not_create_files(self):
         """Dry-run mode lists intended tasks without executing encoding."""
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -76,6 +89,35 @@ class TestBatchAndEncoder(unittest.TestCase):
             self.assertEqual(results[0].status, "skipped")
             self.assertFalse((out_dir / "sample.mp4").exists())
 
+    @needs_ffmpeg
+    @needs_ffmpeg
+    def test_recursive_keeps_subfolders(self):
+        """Same-named PDFs in different subfolders get separate videos."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            in_dir = tmp / "input"
+            out_dir = tmp / "output"
+            for sub in ("a", "b"):
+                (in_dir / sub).mkdir(parents=True)
+                doc = pymupdf.open()
+                doc.new_page(width=300, height=400)
+                doc.save(str(in_dir / sub / "same.pdf"))
+                doc.close()
+
+            cfg = AppConfig(
+                input_folder=in_dir,
+                output_folder=out_dir,
+                seconds_per_page=0.5,
+                recursive=True,
+                workers=2,
+            )
+            exit_code, results = process_batch(cfg)
+            self.assertEqual(exit_code, 0)
+            self.assertTrue((out_dir / "a" / "same.mp4").is_file())
+            self.assertTrue((out_dir / "b" / "same.mp4").is_file())
+            self.assertFalse((out_dir / "same.mp4").exists())
+
+    @needs_ffmpeg
     def test_batch_error_containment(self):
         """A corrupted PDF in a batch must not stop valid PDFs from converting."""
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -135,6 +177,7 @@ class TestBatchAndEncoder(unittest.TestCase):
             self.assertFalse(in_dir.exists())
             self.assertFalse(out_dir.exists())
 
+    @needs_ffmpeg
     def test_single_pdf_direct_mp4_output(self):
         """Single PDF conversion should accept a direct output filename ending in .mp4."""
         with tempfile.TemporaryDirectory() as tmp_dir:

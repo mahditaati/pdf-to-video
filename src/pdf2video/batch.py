@@ -214,12 +214,11 @@ def process_batch(
     Returns:
         Tuple of (exit_code, list_of_TaskResults).
     """
-    # Verify FFmpeg before starting
-    ffmpeg_exe = find_ffmpeg(config.ffmpeg_path)
-
     if not config.input_folder.exists():
         logger.error("Input not found: %s", config.input_folder)
         return 1, []
+
+    ffmpeg_exe = find_ffmpeg(config.ffmpeg_path)
 
     resolved_music = auto_detect_music_file(
         explicit_path=config.music_file,
