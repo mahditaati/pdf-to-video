@@ -115,6 +115,46 @@ Quality is SSIM against the rendered pages, in dB (higher is closer to the origi
   packages have it). Without it the tool stops with a clear message.
 - Background music is AAC with both codecs, about 4 KB per second at 32k.
 
+## Choosing a preset
+
+CRF sets the quality target; the preset sets how hard the encoder works to
+reach it. A slower preset tries more options for every block of the frame
+(motion search range and method, block partitions, rate-distortion
+decisions, trellis quantization), so it finds a cheaper way to store the same
+picture. The result is a smaller file, often at slightly higher quality, at
+the cost of encoding time. Decoding speed does not change.
+
+For h264 the preset is passed to x264 as is. A few x264 settings are fixed by
+the tool for slides (`keyint`, `scenecut=0`, `bframes=8`, `ref=4`,
+`aq-mode=2`), so they stay the same on every preset. For av1 the name is
+mapped to an SVT-AV1 preset number (lower is slower):
+
+| `--preset` | ultrafast | superfast | veryfast | faster | fast | medium | slow | slower | veryslow |
+|---|---|---|---|---|---|---|---|---|---|
+| SVT-AV1 | 12 | 11 | 10 | 9 | 8 | 6 | 4 | 3 | 2 |
+
+Measured on the same 10-page PDF as above (960 px, video only, default CRF,
+encode time on a laptop):
+
+| Preset | h264 size | h264 quality | h264 time | av1 size | av1 quality | av1 time |
+|---|---|---|---|---|---|---|
+| ultrafast | 415 KB | 26.4 dB | 0.1 s | 425 KB | 17.6 dB | 0.4 s |
+| fast | 293 KB | 28.6 dB | 0.1 s | 212 KB | 32.1 dB | 0.5 s |
+| medium | 293 KB | 28.4 dB | 0.1 s | 181 KB | 32.7 dB | 0.9 s |
+| slow | 295 KB | 29.3 dB | 0.2 s | 159 KB | 33.8 dB | 1.8 s |
+| veryslow (default) | 216 KB | 29.4 dB | 0.2 s | 98 KB | 36.7 dB | 3.9 s |
+
+How to choose:
+
+- Keep `veryslow`. The video has only 2 frames per second and the pages do
+  not move, so even the slowest preset takes a few seconds per document.
+  This is very different from normal video, where `veryslow` can take hours.
+- Use `fast` or `medium` only for large batches when encoding time matters
+  more than size, mostly with `av1`, where the time difference is bigger.
+- Avoid `ultrafast` with `av1`: SVT-AV1 preset 12 drops a lot of quality on
+  small text.
+- To change quality, change `--crf`, not the preset.
+
 ## How it works
 
 1. `config.py` reads `config.yaml`, applies the command-line flags and checks every value.
